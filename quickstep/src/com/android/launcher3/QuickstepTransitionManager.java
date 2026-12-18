@@ -158,6 +158,7 @@ import com.android.quickstep.util.AlreadyStartedBackAnimState;
 import com.android.quickstep.util.AnimatorBackState;
 import com.android.quickstep.util.BackAnimState;
 import com.android.quickstep.util.CrossDisplayMoveTransition;
+import com.android.quickstep.util.LunarisBarAnimation;
 import com.android.quickstep.util.MultiValueUpdateListener;
 import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.RectFSpringAnim.DefaultSpringConfig;
@@ -1711,6 +1712,14 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     protected RectFSpringAnim getClosingWindowAnimators(AnimatorSet animation,
             RemoteAnimationTarget[] targets, View launcherView, PointF velocityPxPerS,
             RectF closingWindowStartRectF, float startWindowCornerRadius) {
+        return getClosingWindowAnimators(animation, targets, launcherView, velocityPxPerS,
+                closingWindowStartRectF, startWindowCornerRadius, null);
+    }
+
+    private RectFSpringAnim getClosingWindowAnimators(AnimatorSet animation,
+            RemoteAnimationTarget[] targets, View launcherView, PointF velocityPxPerS,
+            RectF closingWindowStartRectF, float startWindowCornerRadius,
+            @Nullable RectF islandTarget) {
         FloatingIconView floatingIconView = null;
         FloatingWidgetView floatingWidget = null;
         RectF targetRect = new RectF();
@@ -1726,7 +1735,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         }
 
         // Get floating view and target rect.
-        if (launcherView instanceof LauncherAppWidgetHostView) {
+        if (islandTarget != null) {
+            targetRect.set(islandTarget);
+        } else if (launcherView instanceof LauncherAppWidgetHostView) {
             Size windowSize = new Size(mDeviceProfile.getDeviceProperties().getWidthPx(),
                     mDeviceProfile.getDeviceProperties().getHeightPx());
             int fallbackBackgroundColor =
@@ -1836,6 +1847,25 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                             super.onUpdate(currentRectF, progress);
                         }
                     });
+        } else if (islandTarget != null) {
+            anim.addOnUpdateListener(new SpringAnimRunner(targets, targetRect,
+                    closingWindowStartRectF, mLauncher, startWindowCornerRadius) {
+                @Override
+                protected boolean getCropToTarget() {
+                    return true;
+                }
+
+                @Override
+                protected float getWindowAlpha(float progress) {
+                    return LunarisBarAnimation.getWindowAlpha(progress);
+                }
+
+                @Override
+                public float getCornerRadius(float progress) {
+                    return LunarisBarAnimation.getCornerRadius(
+                            startWindowCornerRadius, islandTarget.height() / 2f, progress);
+                }
+            });
         } else {
             // If no floating icon or widget is present, animate the to the default window
             // target rect.
@@ -2012,7 +2042,24 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             RectF startRect,
             float startWindowCornerRadius,
             boolean fromPredictiveBack) {
-        View launcherView = findLauncherView(appTargets);
+        boolean useFallbackClose = shouldPlayFallbackClosingAnimation(appTargets);
+        RectF islandTarget = null;
+        if (!useFallbackClose
+                && getRotationChange(AnimatedSurfaceUtils.mapFromTargets(appTargets)) == 0
+                && !mLauncher.isInState(OVERVIEW) && !mLauncher.getWorkspace().isOverlayShown()) {
+            // Only close into the island when exactly one app is closing.
+            RemoteAnimationTarget closingTarget = null;
+            for (RemoteAnimationTarget target : appTargets) {
+                if (target.mode != MODE_CLOSING) continue;
+                if (closingTarget != null) {
+                    closingTarget = null;
+                    break;
+                }
+                closingTarget = target;
+            }
+            islandTarget = LunarisBarAnimation.getTarget(mLauncher, closingTarget);
+        }
+        View launcherView = islandTarget == null ? findLauncherView(appTargets) : null;
         if (launcherView != null
                 && launcherView.getTag() instanceof ItemInfo info
                 && info.shouldUseBackgroundAnimation()) {
@@ -2046,10 +2093,10 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 || launcherIsASurfaceWithMode(AnimatedSurfaceUtils.mapFromTargets(appTargets),
                 AnimatedSurface.Mode.OPENING);
 
-        boolean playFallBackAnimation = (launcherView == null
+        boolean playFallBackAnimation = (islandTarget == null && launcherView == null
                 && launcherIsForceInvisibleOrOpening)
                 || mLauncher.getWorkspace().isOverlayShown()
-                || shouldPlayFallbackClosingAnimation(appTargets);
+                || useFallbackClose;
 
         boolean playWorkspaceReveal = true;
         boolean skipAllAppsScale = false;
@@ -2067,7 +2114,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         } else if (!playFallBackAnimation) {
             rectFSpringAnim = getClosingWindowAnimators(
                     anim, appTargets, launcherView, new PointF(), startRect,
-                    startWindowCornerRadius);
+                    startWindowCornerRadius, islandTarget);
             if (mLauncher.isInState(LauncherState.ALL_APPS)) {
                 // Skip scaling all apps, otherwise FloatingIconView will get wrong
                 // layout bounds.

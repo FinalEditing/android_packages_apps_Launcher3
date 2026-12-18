@@ -50,7 +50,9 @@ import com.android.launcher3.views.ClipIconView;
 import com.android.launcher3.views.FloatingIconView;
 import com.android.launcher3.views.FloatingView;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
+import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.ActiveGestureLog;
+import com.android.quickstep.util.LunarisBarAnimation;
 import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
 import com.android.quickstep.util.TaskViewSimulator;
@@ -131,6 +133,46 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
                         .isInDesktopModeAndNotInOverview(mContainer.getDisplayId());
 
         mContainer.getRootView().setForceHideBackArrow(true);
+
+        RectF islandTarget = !mHandOffAnimationToHome && !appCanEnterPip && !mIsSwipeForSplit
+                && !mIsSwipingPipToHome && targetTaskView == null
+                && mRemoteTargetHandles.length == 1
+                && getOrientationHandler() == RecentsPagedOrientationHandler.PORTRAIT
+                && !DesktopVisibilityController.INSTANCE.get(mContainer)
+                        .isInDesktopModeAndNotInOverview(mContainer.getDisplayId())
+                ? LunarisBarAnimation.getTarget(mContainer, runningTaskTarget) : null;
+        if (islandTarget != null) {
+            float startRadius =
+                    mRemoteTargetHandles[0].getTaskViewSimulator().getScaledCornerRadius();
+            float endRadius = islandTarget.height() / 2f;
+            return new LauncherHomeAnimationFactory() {
+                @NonNull
+                @Override
+                public RectF getWindowTargetRect() {
+                    return islandTarget;
+                }
+
+                @Override
+                public boolean isWidget() {
+                    return true;
+                }
+
+                @Override
+                public float getEndRadius(RectF cropRectF) {
+                    return endRadius;
+                }
+
+                @Override
+                protected float getWindowCornerRadius(float progress) {
+                    return LunarisBarAnimation.getCornerRadius(startRadius, endRadius, progress);
+                }
+
+                @Override
+                protected float getWindowAlpha(float progress) {
+                    return LunarisBarAnimation.getWindowAlpha(progress);
+                }
+            };
+        }
 
         if (mHandOffAnimationToHome || !canUseWorkspaceView || appCanEnterPip || mIsSwipeForSplit) {
             return new LauncherHomeAnimationFactory() {

@@ -449,6 +449,14 @@ constructor(
             systemUiProxy?.onStatusBarTrackpadEvent(event)
         }
 
+    /** Returns where SystemUI's Lunaris Bar takes a closing app of [packageName], if anywhere. */
+    fun getLunarisBarTarget(packageName: String, userId: Int, displayId: Int, rotation: Int): Rect? =
+        try {
+            systemUiProxy?.getLunarisBarTarget(packageName, userId, displayId, rotation)
+        } catch (e: RemoteException) {
+            null
+        }
+
     fun onAssistantProgress(progress: Float) =
         executeWithErrorLog({ "Failed call onAssistantProgress with progress: $progress" }) {
             systemUiProxy?.onAssistantProgress(progress)

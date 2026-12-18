@@ -86,8 +86,12 @@ constructor(
         windowCornerRadius = radius
     }
 
-    fun getCornerRadius(progress: Float): Float =
+    open fun getCornerRadius(progress: Float): Float =
         Utilities.mapRange(progress, startRadius, endRadius)
+
+    /** Whether to fill the target with the middle of the window instead of its top. */
+    protected open val cropToTarget: Boolean
+        get() = false
 
     override fun onUpdate(currentRectF: RectF, progress: Float) {
         appTargets ?: return
@@ -113,7 +117,24 @@ constructor(
                 val scale: Float
 
                 // We need to infer the crop (we crop the window to match the currentRectF).
-                if (windowStartBounds.height() > windowStartBounds.width()) {
+                if (cropToTarget) {
+                    tmpRectF.set(0f, 0f, windowOriginalBounds.width(), windowOriginalBounds.height())
+                    if (tmpRectF.isEmpty || currentAnimTargetRectF.isEmpty) continue
+                    scale =
+                        maxOf(
+                            currentAnimTargetRectF.width() / tmpRectF.width(),
+                            currentAnimTargetRectF.height() / tmpRectF.height(),
+                        )
+                    tmpRectF.inset(
+                        (tmpRectF.width() - currentAnimTargetRectF.width() / scale) / 2f,
+                        (tmpRectF.height() - currentAnimTargetRectF.height() / scale) / 2f,
+                    )
+                    matrix.setScale(scale, scale)
+                    matrix.postTranslate(
+                        currentAnimTargetRectF.left - tmpRectF.left * scale,
+                        currentAnimTargetRectF.top - tmpRectF.top * scale,
+                    )
+                } else if (windowStartBounds.height() > windowStartBounds.width()) {
                     scale =
                         (currentAnimTargetRectF.width() / windowOriginalBounds.width())
                             .coerceAtMost(1f)
@@ -129,8 +150,10 @@ constructor(
                 }
 
                 // Match size and position of currentRect.
-                matrix.setScale(scale, scale)
-                matrix.postTranslate(currentAnimTargetRectF.left, currentAnimTargetRectF.top)
+                if (!cropToTarget) {
+                    matrix.setScale(scale, scale)
+                    matrix.postTranslate(currentAnimTargetRectF.left, currentAnimTargetRectF.top)
+                }
 
                 tmpRectF.round(tmpRect)
                 builder
@@ -147,7 +170,7 @@ constructor(
     }
 
     /** Alpha interpolates between [1, 0] between progress values [start, end] */
-    private fun getWindowAlpha(progress: Float): Float =
+    protected open fun getWindowAlpha(progress: Float): Float =
         when {
             progress <= ALPHA_START_PROGRESS -> 1f
             progress >= alphaEndProgress -> 0f

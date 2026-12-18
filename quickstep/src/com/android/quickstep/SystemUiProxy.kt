@@ -54,6 +54,8 @@ import com.android.internal.logging.InstanceId
 import com.android.internal.util.ScreenshotRequest
 import com.android.internal.view.AppearanceRegion
 import com.android.launcher3.Flags
+import com.android.launcher3.LauncherPrefChangeListener
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.concurrent.annotations.LightweightBackground
 import com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI
 import com.android.launcher3.concurrent.annotations.Ui
@@ -223,6 +225,9 @@ constructor(
     private var lastLauncherKeepClearAreaHeight = 0
     private var lastLauncherKeepClearAreaHeightVisible = false
 
+    // Kept here, since shared preferences only hold weak references to their listeners
+    private var lunarisBarCloseListener: LauncherPrefChangeListener? = null
+
     private val asyncHandler =
         Handler(lightweightBackgroundExecutor.looper) { handleMessageAsync(it) }
 
@@ -363,6 +368,7 @@ constructor(
         setAssistantOverridesRequested(
             ContextualSearchInvoker(context).getSysUiAssistOverrideInvocationTypes()
         )
+        updateLunarisBarClose()
         stateChangeCallbacks.forEach { it.run() }
 
         if (unfoldTransitionProvider != null) {
@@ -448,6 +454,25 @@ constructor(
         executeWithErrorLog({ "Failed call onStatusBarTrackpadEvent with arg: $event" }) {
             systemUiProxy?.onStatusBarTrackpadEvent(event)
         }
+
+    /** Tells SystemUI whether apps close into the Lunaris Bar, as set in the launcher settings. */
+    @MainThread
+    private fun updateLunarisBarClose() {
+        val prefs = LauncherPrefs.get(context)
+        if (lunarisBarCloseListener == null) {
+            lunarisBarCloseListener =
+                LauncherPrefChangeListener { key ->
+                        if (key == LauncherPrefs.LUNARIS_BAR_CLOSE.sharedPrefKey) {
+                            updateLunarisBarClose()
+                        }
+                    }
+                    .also { prefs.addListener(it, LauncherPrefs.LUNARIS_BAR_CLOSE) }
+        }
+        val enabled = prefs.get(LauncherPrefs.LUNARIS_BAR_CLOSE)
+        executeWithErrorLog({ "Failed call setLunarisBarCloseEnabled with arg: $enabled" }) {
+            systemUiProxy?.setLunarisBarCloseEnabled(enabled)
+        }
+    }
 
     /** Returns where SystemUI's Lunaris Bar takes a closing app of [packageName], if anywhere. */
     fun getLunarisBarTarget(packageName: String, userId: Int, displayId: Int, rotation: Int): Rect? =

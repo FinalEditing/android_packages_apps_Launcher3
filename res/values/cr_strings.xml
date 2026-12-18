@@ -438,6 +438,10 @@
     <string name="background_blur_title">Background blur depth</string>
     <string name="background_blur_summary">Set blur depth level for recents and app drawer</string>
 
+    <!-- Lunaris Bar -->
+    <string name="lunaris_bar_close_title">Close apps into the island</string>
+    <string name="lunaris_bar_close_summary">Shrink the app into the Dynamic Island when going home</string>
+
     <!-- Icon pack -->
     <string name="icon_pack_title">Icon pack</string>
     <string name="icon_pack_default_label">Default</string>

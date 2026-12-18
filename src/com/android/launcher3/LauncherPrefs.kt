@@ -316,6 +316,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val HOTSEAT_QSB_OUTER_OPACITY = backedUpItem("pref_hotseat_qsb_outer_opacity", 60)
         @JvmField val HOTSEAT_QSB_STROKE_WIDTH = backedUpItem("pref_hotseat_qsb_stroke_width", 0)
         @JvmField val ICON_SIZE = backedUpItem("pref_custom_icon_size", 100)
+        @JvmField val LUNARIS_BAR_CLOSE = backedUpItem("pref_lunaris_bar_close", false)
         @JvmField val RECENTS_CLEAR_ALL = backedUpItem("pref_recents_clear_all", true)
         @JvmField val RECENTS_ICON_SHORTCUTS = backedUpItem("pref_recents_icon_shortcuts", true)
         @JvmField val RECENTS_CARD_AUTO_HIDE = backedUpItem("pref_recents_card_auto_hide", false)

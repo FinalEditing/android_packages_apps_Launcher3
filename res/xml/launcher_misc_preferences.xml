@@ -37,6 +37,13 @@
         settings:units="px"
         android:defaultValue="30" />
 
+    <SwitchPreferenceCompat
+        android:key="pref_lunaris_bar_close"
+        android:title="@string/lunaris_bar_close_title"
+        android:summary="@string/lunaris_bar_close_summary"
+        android:defaultValue="false"
+        android:persistent="true" />
+
     <com.android.launcher3.settings.preference.RestartPreference
         android:key="pref_restart"
         android:title="@string/pref_restart_title"

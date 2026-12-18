@@ -32,6 +32,7 @@ import android.view.View;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.quickstep.SystemUiProxy;
 
@@ -47,7 +48,8 @@ public final class LunarisBarAnimation {
     @Nullable
     public static RectF getTarget(Context context, @Nullable View animationRoot,
             DeviceProfile deviceProfile, @Nullable RemoteAnimationTarget target) {
-        if (target == null || target.taskInfo == null
+        if (!LauncherPrefs.get(context).get(LauncherPrefs.LUNARIS_BAR_CLOSE)
+                || target == null || target.taskInfo == null
                 || target.isTranslucent || target.rotationChange != 0
                 || !ValueAnimator.areAnimatorsEnabled()
                 || !deviceProfile.getDeviceProperties().isPhone()

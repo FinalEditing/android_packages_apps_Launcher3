@@ -346,6 +346,8 @@
     <!-- Background blur -->
     <string name="background_blur_title">Desfoque de fundo</string>
     <string name="background_blur_summary">Definir a intensidade do desfoque para os aplicativos recentes e gaveta de aplicativos</string>
+    <string name="lunaris_bar_close_title">Fechar apps na ilha</string>
+    <string name="lunaris_bar_close_summary">Encolhe o app para dentro da Dynamic Island ao voltar para a tela inicial</string>
     <!-- AppInfo -->
     <string name="app_info_title">Informação do aplicativo</string>
     <string name="app_info_source">Fonte</string>
